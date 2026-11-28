@@ -25,6 +25,10 @@ Color getNextPaletteColor() {
   return PALETTE[paletteColorIndex];
 }
 
+bool operator!=(Color lhs, Color rhs) {
+  return lhs.r != rhs.r || lhs.g != rhs.g || lhs.b != rhs.b;
+}
+
 void restrictToBounds(Bounds* src, Bounds* dst) {
   int maxX = std::min(src->x + src->w, dst->x + dst->w);
   int maxY = std::min(src->y + src->h, dst->y + dst->h);
