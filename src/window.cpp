@@ -2,6 +2,7 @@
 
 #include <thread>
 
+#include "bounds.cpp"
 #include "colors.cpp"
 #include "memory.cpp"
 #include "types.h"
@@ -14,8 +15,7 @@ const int WIN_REFRESH_MS = 10;  // 100FPS
 GLFWwindow* window;
 GLuint textureId;
 Color color;
-ColorMatrix prevMatrix;
-Bounds prevBounds;
+RenderState prevState;
 
 void handleClose() {
   glBindTexture(GL_TEXTURE_2D, 0);
@@ -41,59 +41,36 @@ void changeColorOnClick() {
       });
 }
 
-Bounds getBounds() {
+WindowInfo getWinInfo() {
   int x, y, w, h;
   glfwGetWindowPos(window, &x, &y);
   glfwGetWindowSize(window, &w, &h);
-  return Bounds{x, y, w, h};
+  return {{x, y, w, h}, color};
 }
 
-// TODO: draw only the visible part (not covered by another window)
-Bounds getDiffBounds(ColorMatrix* newMatrix, Bounds* newBounds) {
-  if (!prevMatrix.size() || newBounds->w != prevBounds.w ||
-      newBounds->h != prevBounds.h)
-    return Bounds{0, 0, newBounds->w, newBounds->h};
-
-  bool changed = false;
-  int minX = prevBounds.w;
-  int minY = prevBounds.h;
-  int maxX = 0;
-  int maxY = 0;
-
-  for (int i = 0; i < prevMatrix.size(); i++) {
-    if (prevMatrix[i] != (*newMatrix)[i]) {
-      int y = i / prevBounds.w;
-      int x = i % prevBounds.w;
-
-      minX = std::min(minX, x);
-      minY = std::min(minY, y);
-      maxX = std::max(maxX, x);
-      maxY = std::max(maxY, y);
-      changed = true;
-    }
-  }
-
-  if (!changed) return Bounds{0, 0, 0, 0};
-  return Bounds{minX, minY, maxX - minX + 1, maxY - minY + 1};
+RenderState getState() {
+  WindowInfo info = getWinInfo();
+  auto windows = handleCommunication(&info);
+  return {getColorMatrix(&info.bounds, &windows), info.bounds};
 }
 
 void handleRender() {
-  WindowInfo info = {getBounds(), color};
-  auto windows = handleCommunication(&info);
-  ColorMatrix matrix = getColorMatrix(&info.bounds, &windows);
+  RenderState currState = getState();
+  Bounds diffBounds = getRenderBounds(&prevState, &currState);
 
-  Bounds diffBounds = getDiffBounds(&matrix, &info.bounds);
+  // nothing to render
   if (!diffBounds.w || !diffBounds.h) return;
 
-  // ? glScissor y axis is top-down instead of bottom-up
-  int glY = info.bounds.h - (diffBounds.y + diffBounds.h);
+  // glScissor y axis is top-down instead of bottom-up
+  int glY = (currState.bounds.h) - (diffBounds.y + diffBounds.h);
 
   glEnable(GL_SCISSOR_TEST);
-  glViewport(0, 0, info.bounds.w, info.bounds.h);
+  glViewport(0, 0, (currState.bounds.w), (currState.bounds.h));
   glScissor(diffBounds.x, glY, diffBounds.w, diffBounds.h);
 
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, info.bounds.w, info.bounds.h, 0,
-               GL_RGB, GL_FLOAT, matrix.data());
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, (currState.bounds.w),
+               (currState.bounds.h), 0, GL_RGB, GL_FLOAT,
+               currState.matrix.data());
 
   glColor3f(1.0f, 1.0f, 1.0f);
 
@@ -119,8 +96,7 @@ void handleRender() {
 
   glfwSwapBuffers(window);
 
-  prevMatrix = matrix;
-  prevBounds = info.bounds;
+  prevState = std::move(currState);
 }
 
 void handleTick() {

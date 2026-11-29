@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 
 struct Bounds {
   int x, y;
@@ -20,4 +21,11 @@ struct WindowInfo {
 const int SHARED_MEMORY_PAGE_SIZE = 10;
 struct SharedMemory {
   WindowInfo windows[SHARED_MEMORY_PAGE_SIZE];  // TODO: handle multiple pages
+};
+
+typedef std::vector<Color> ColorMatrix;
+
+struct RenderState {
+  ColorMatrix matrix;
+  Bounds bounds;
 };
