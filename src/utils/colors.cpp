@@ -1,6 +1,6 @@
 #include <random>
 
-#include "types.h"
+#include "../types.h"
 
 int paletteColorIndex = 0;
 

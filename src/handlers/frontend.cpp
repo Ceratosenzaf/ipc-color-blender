@@ -1,16 +1,12 @@
+#include "./frontend.h"
+
 #include <GLFW/glfw3.h>
 
-#include <thread>
-
-#include "bounds.cpp"
-#include "colors.cpp"
-#include "memory.cpp"
-#include "types.h"
-
-const int WIN_W = 400;
-const int WIN_H = 400;
-const char* WIN_TITLE = "Color Blender";
-const int WIN_REFRESH_MS = 10;  // 100FPS
+#include "../services/bounds.h"
+#include "../services/memory.h"
+#include "../types.h"
+#include "../utils/colors.h"
+#include "../utils/time.h"
 
 GLFWwindow* window;
 GLuint textureId;
@@ -50,8 +46,8 @@ WindowInfo getWinInfo() {
 
 RenderState getState() {
   WindowInfo info = getWinInfo();
-  auto windows = handleCommunication(&info);
-  return {getColorMatrix(&info.bounds, &windows), info.bounds};
+  auto windows = getWindowsInfo(&info);
+  return {info.bounds, getNow(), getColorMatrix(&info.bounds, &windows)};
 }
 
 void handleRender() {
@@ -100,15 +96,16 @@ void handleRender() {
 }
 
 void handleTick() {
-  Time start = getNow();
-  handleRender();
-  Time sleep = WIN_REFRESH_MS - getElapsed(start);
-  std::this_thread::sleep_for(std::chrono::milliseconds(sleep));
+  const int WIN_REFRESH_MS = 10;  // 100FPS
+  setInterval(&handleRender, WIN_REFRESH_MS);
 }
 
 void setupWindow() {
   if (!glfwInit()) return handleClose();
 
+  const int WIN_W = 400;
+  const int WIN_H = 400;
+  const char* WIN_TITLE = "Color Blender";
   window = glfwCreateWindow(WIN_W, WIN_H, WIN_TITLE, NULL, NULL);
   if (!window) return handleClose();
 

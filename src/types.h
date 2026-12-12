@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <vector>
 
 struct Bounds {
@@ -11,21 +12,22 @@ struct Color {
 };
 
 typedef int64_t Time;
+typedef std::vector<Color> ColorMatrix;
 
-struct WindowInfo {
+struct BoundsAndTime {
   Bounds bounds;
-  Color color;
   Time updatedAt;
+};
+
+struct WindowInfo : BoundsAndTime {
+  Color color;
+};
+
+struct RenderState : BoundsAndTime {
+  ColorMatrix matrix;
 };
 
 const int SHARED_MEMORY_PAGE_SIZE = 10;
 struct SharedMemory {
   WindowInfo windows[SHARED_MEMORY_PAGE_SIZE];  // TODO: handle multiple pages
-};
-
-typedef std::vector<Color> ColorMatrix;
-
-struct RenderState {
-  ColorMatrix matrix;
-  Bounds bounds;
 };

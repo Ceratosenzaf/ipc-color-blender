@@ -1,7 +1,8 @@
+#include "./time.h"
 
 #include <chrono>
 
-#include "types.h"
+#include "../types.h"
 
 Time getNow() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(

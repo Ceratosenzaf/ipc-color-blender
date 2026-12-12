@@ -1,6 +1,7 @@
+#include <stdlib.h>
 #include <unistd.h>
 
-#include "window.cpp"
+#include "./handlers/frontend.h"
 
 int main(int argc, char* argv[]) {
   int desiredProcesses = argc >= 2 ? atoi(argv[1]) : 1;
