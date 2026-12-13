@@ -23,6 +23,7 @@ struct WindowInfo : BoundsAndTime {
   Color color;
 };
 
+// TODO: divide in chunks
 struct RenderState : BoundsAndTime {
   ColorMatrix matrix;
 };

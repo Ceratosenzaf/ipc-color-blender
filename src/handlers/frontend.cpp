@@ -50,25 +50,8 @@ RenderState getState() {
   return {info.bounds, getNow(), getColorMatrix(&info.bounds, &windows)};
 }
 
-void handleRender() {
-  RenderState currState = getState();
-  Bounds diffBounds = getRenderBounds(&prevState, &currState);
-
-  // nothing to render
-  if (!diffBounds.w || !diffBounds.h) return;
-
-  // glScissor y axis is top-down instead of bottom-up
-  int glY = (currState.bounds.h) - (diffBounds.y + diffBounds.h);
-
-  glEnable(GL_SCISSOR_TEST);
-  glViewport(0, 0, (currState.bounds.w), (currState.bounds.h));
-  glScissor(diffBounds.x, glY, diffBounds.w, diffBounds.h);
-
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, (currState.bounds.w),
-               (currState.bounds.h), 0, GL_RGB, GL_FLOAT,
-               currState.matrix.data());
-
-  glColor3f(1.0f, 1.0f, 1.0f);
+void renderArea(Bounds* b) {
+  glScissor(b->x, b->y, b->w, b->h);
 
   glBegin(GL_QUADS);
 
@@ -89,6 +72,31 @@ void handleRender() {
   glVertex2f(-1.0f, 1.0f);
 
   glEnd();
+}
+
+void handleRender() {
+  RenderState currState = getState();
+
+  // TODO: get list of areas that changed instead of a single big area
+  Bounds diffBounds = getRenderBounds(&prevState, &currState);
+
+  // nothing to render
+  if (!diffBounds.w || !diffBounds.h) return;
+
+  glViewport(0, 0, (currState.bounds.w), (currState.bounds.h));
+
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, (currState.bounds.w),
+               (currState.bounds.h), 0, GL_RGB, GL_FLOAT,
+               currState.matrix.data());
+
+  glColor3f(1.0f, 1.0f, 1.0f);
+
+  // glScissor y axis is bottom-up instead of top-down
+  diffBounds.y =
+      (currState.bounds.h) -
+      (diffBounds.y + diffBounds.h);  // TODO: do this in the getter directly
+
+  renderArea(&diffBounds);
 
   glfwSwapBuffers(window);
 
@@ -120,6 +128,8 @@ void setupWindow() {
   glBindTexture(GL_TEXTURE_2D, textureId);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+  glEnable(GL_SCISSOR_TEST);
 }
 
 void handleWindow() {

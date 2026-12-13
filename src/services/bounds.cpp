@@ -14,6 +14,7 @@ void restrictBounds(Bounds* src, Bounds* dst) {
   src->h = std::max(maxY - src->y, 0);
 }
 
+// TODO: cache already calculated chunks in shared memory
 ColorMatrix getColorMatrix(Bounds* bounds, std::vector<WindowInfo>* windows) {
   int totalPixels = bounds->w * bounds->h;
 
